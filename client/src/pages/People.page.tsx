@@ -4,6 +4,7 @@ import { Button, Input, Row, type TableColumnsType, Typography } from 'antd';
 
 import { Show } from '@domain/@shared/Show';
 import { Table } from '@domain/@shared/Table';
+import { PersonRecordsCountCell } from '@domain/involvement/components/PersonRecordsCountCell';
 import { formatBirthDate } from '@domain/person/birth-date';
 import { CreatePersonModal } from '@domain/person/components/CreatePersonModal';
 import { EditPersonModal } from '@domain/person/components/EditPersonModal';
@@ -37,6 +38,12 @@ const COLUMNS: TableColumnsType<Person.Model> = [
         title: 'Data de nascimento',
         dataIndex: 'birth_date',
         render: value => formatBirthDate(value),
+    },
+    {
+        title: 'Relatos',
+        key: 'records',
+        align: 'center',
+        render: (_, person) => <PersonRecordsCountCell personId={person.id} />,
     },
     {
         render: (_, person) => <PeopleActionsCell person={person} />,

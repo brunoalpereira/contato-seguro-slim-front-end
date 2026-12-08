@@ -2,9 +2,10 @@ import { useState } from 'react';
 
 import { App, Button, Popconfirm, Space, Tooltip } from 'antd';
 
-import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
+import { DeleteOutlined, EditOutlined, FileSearchOutlined } from '@ant-design/icons';
 import { handleServiceError, hasServiceError } from '@domain/@shared/service.helper';
 import { sleep } from '@domain/@shared/sleep';
+import { PersonRecordsDrawer } from '@domain/involvement/components/PersonRecordsDrawer';
 import { useInvolvementIndex } from '@domain/involvement/InvolvementIndex.context';
 
 import { deletePerson } from '../api/delete-person.service';
@@ -16,6 +17,7 @@ type Props = { person: Person.Model };
 export function PeopleActionsCell({ person }: Props) {
     const [isPopconfirmVisible, setIsPopconfirmVisible] = useState(false);
     const [isSending, setIsSending] = useState(false);
+    const [isRecordsDrawerOpen, setIsRecordsDrawerOpen] = useState(false);
 
     const { setPersonId, setIsEditModalVisible, fetchPeople } = usePeopleContext();
 
@@ -58,36 +60,18 @@ export function PeopleActionsCell({ person }: Props) {
         fetchPeople();
     };
 
-    if (deleteBlockedReason)
-        return (
-            <Space size="middle">
+    const deleteButton = deleteBlockedReason
+        ? (
+            <Tooltip title={deleteBlockedReason} placement="left">
                 <Button
                     type="text"
-                    icon={<EditOutlined />}
-                    title="Editar"
-                    onClick={handleEdit}
+                    icon={<DeleteOutlined />}
+                    aria-label="Excluir (bloqueado)"
+                    disabled
                 />
-
-                <Tooltip title={deleteBlockedReason} placement="left">
-                    <Button
-                        type="text"
-                        icon={<DeleteOutlined />}
-                        aria-label="Excluir (bloqueado)"
-                        disabled
-                    />
-                </Tooltip>
-            </Space>
-        );
-
-    return (
-        <Space size="middle">
-            <Button
-                type="text"
-                icon={<EditOutlined />}
-                title="Editar"
-                onClick={handleEdit}
-            />
-
+            </Tooltip>
+        )
+        : (
             <Popconfirm
                 title="Excluir pessoa"
                 description={(
@@ -113,6 +97,32 @@ export function PeopleActionsCell({ person }: Props) {
                     onClick={() => setIsPopconfirmVisible(true)}
                 />
             </Popconfirm>
+        );
+
+    return (
+        <Space size="middle">
+            <Button
+                type="text"
+                icon={<FileSearchOutlined />}
+                title="Relatos da pessoa"
+                onClick={() => setIsRecordsDrawerOpen(true)}
+            />
+
+            <Button
+                type="text"
+                icon={<EditOutlined />}
+                title="Editar"
+                onClick={handleEdit}
+            />
+
+            {deleteButton}
+
+            {isRecordsDrawerOpen && (
+                <PersonRecordsDrawer
+                    person={person}
+                    onClose={() => setIsRecordsDrawerOpen(false)}
+                />
+            )}
         </Space>
     );
 }
