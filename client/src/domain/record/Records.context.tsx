@@ -29,6 +29,9 @@ type Value = {
     isEditModalVisible: boolean;
     setIsEditModalVisible: Dispatch<SetStateAction<Value['isEditModalVisible']>>;
     fetchRecords: () => Promise<void>;
+    /** Relato cujos envolvidos estão abertos no Drawer. */
+    involvementsRecord: Record.Model | null;
+    setInvolvementsRecordId: Dispatch<SetStateAction<Record.Model['id'] | null>>;
 };
 
 type Props = { children: (value: Value) => ReactNode };
@@ -43,6 +46,7 @@ export function RecordsContextProvider({ children }: Props) {
     const [recordId, setRecordId] = useState<Record.Model['id'] | null>(null);
     const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
     const [isEditModalVisible, setIsEditModalVisible] = useState(false);
+    const [involvementsRecordId, setInvolvementsRecordId] = useState<Record.Model['id'] | null>(null);
 
     const app = App.useApp();
 
@@ -74,6 +78,11 @@ export function RecordsContextProvider({ children }: Props) {
         return found;
     }, [records, recordId]);
 
+    const involvementsRecord = useMemo(
+        () => records.find(r => r.id === involvementsRecordId) ?? null,
+        [records, involvementsRecordId],
+    );
+
     const value: Value = {
         isLoading,
         records,
@@ -85,6 +94,8 @@ export function RecordsContextProvider({ children }: Props) {
         isEditModalVisible,
         setIsEditModalVisible,
         fetchRecords,
+        involvementsRecord,
+        setInvolvementsRecordId,
     };
 
     return (
