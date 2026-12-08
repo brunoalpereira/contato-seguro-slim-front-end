@@ -7,6 +7,7 @@ import { sleep } from '@domain/@shared/sleep';
 
 import { createPerson } from '../api/create-person.service';
 import { usePeopleContext } from '../People.context';
+import { getCpfFieldError } from '../person-errors';
 import { type PersonFormValues, toPersonBody } from '../person-form';
 import { PersonFields } from './PersonFields';
 
@@ -30,8 +31,14 @@ export function CreatePersonModal() {
 
         setIsSending(false);
 
-        if (hasServiceError(response))
+        if (hasServiceError(response)) {
+            const cpfError = getCpfFieldError(response);
+
+            if (cpfError)
+                return form.setFields([{ name: 'cpf', errors: [cpfError] }]);
+
             return handleServiceError(app, response);
+        }
 
         app.message.success('Pessoa cadastrada com sucesso.');
 
