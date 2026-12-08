@@ -1,0 +1,71 @@
+import { Fragment, useState } from 'react';
+
+import { Input, Row, type TableColumnsType, Typography } from 'antd';
+
+import { Table } from '@domain/@shared/Table';
+import { formatBirthDate } from '@domain/person/birth-date';
+import { formatCpf } from '@domain/person/cpf';
+import { filterPeople } from '@domain/person/filter-people';
+import { PeopleContextProvider } from '@domain/person/People.context';
+import type { Person } from '@domain/person/person.type';
+
+const COLUMNS: TableColumnsType<Person.Model> = [
+    {
+        title: 'ID',
+        dataIndex: 'id',
+        render: value => `#${value}`,
+    },
+    {
+        title: 'Nome',
+        dataIndex: 'name',
+        sorter: (a, b) => a.name.localeCompare(b.name, 'pt-BR'),
+    },
+    {
+        title: 'CPF',
+        dataIndex: 'cpf',
+        render: value => formatCpf(value),
+    },
+    {
+        title: 'E-mail',
+        dataIndex: 'email',
+    },
+    {
+        title: 'Data de nascimento',
+        dataIndex: 'birth_date',
+        render: value => formatBirthDate(value),
+    },
+];
+
+export function People() {
+    const [query, setQuery] = useState('');
+
+    return (
+        <PeopleContextProvider>
+            {({ isLoading, people }) => (
+                <Fragment>
+                    <main>
+                        <Row justify="space-between" align="middle">
+                            <Typography.Title level={3}>
+                                Pessoas
+                            </Typography.Title>
+                        </Row>
+
+                        <Input.Search
+                            allowClear
+                            placeholder="Buscar por nome, CPF ou e-mail"
+                            value={query}
+                            onChange={event => setQuery(event.target.value)}
+                            style={{ maxWidth: 360, marginBottom: 16 }}
+                        />
+
+                        <Table
+                            columns={COLUMNS}
+                            dataSource={filterPeople(people, query)}
+                            loading={isLoading}
+                        />
+                    </main>
+                </Fragment>
+            )}
+        </PeopleContextProvider>
+    );
+}
