@@ -1,10 +1,11 @@
 import { useState } from 'react';
 
-import { App, Button, Popconfirm, Space } from 'antd';
+import { App, Button, Popconfirm, Space, Tooltip } from 'antd';
 
 import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
 import { handleServiceError, hasServiceError } from '@domain/@shared/service.helper';
 import { sleep } from '@domain/@shared/sleep';
+import { useInvolvementIndex } from '@domain/involvement/InvolvementIndex.context';
 
 import { deletePerson } from '../api/delete-person.service';
 import { usePeopleContext } from '../People.context';
@@ -19,6 +20,20 @@ export function PeopleActionsCell({ person }: Props) {
     const { setPersonId, setIsEditModalVisible, fetchPeople } = usePeopleContext();
 
     const app = App.useApp();
+
+    const { index, isLoading: isIndexLoading } = useInvolvementIndex();
+
+    const linkedRecordsCount = index.byPerson.get(person.id)?.length ?? 0;
+
+    /**
+     * Pessoas vinculadas a relatos não podem ser excluídas: o vínculo ficaria órfão e um relato
+     * poderia continuar "identificado" por uma relatante que não existe mais (risco 2 do plano de design).
+     */
+    const deleteBlockedReason = isIndexLoading
+        ? 'Verificando vínculos com relatos...'
+        : linkedRecordsCount > 0
+            ? `Vinculada a ${linkedRecordsCount} ${linkedRecordsCount === 1 ? 'relato' : 'relatos'}. Remova os vínculos antes de excluir.`
+            : null;
 
     const handleEdit = () => {
         setPersonId(person.id);
@@ -42,6 +57,27 @@ export function PeopleActionsCell({ person }: Props) {
         setIsPopconfirmVisible(false);
         fetchPeople();
     };
+
+    if (deleteBlockedReason)
+        return (
+            <Space size="middle">
+                <Button
+                    type="text"
+                    icon={<EditOutlined />}
+                    title="Editar"
+                    onClick={handleEdit}
+                />
+
+                <Tooltip title={deleteBlockedReason} placement="left">
+                    <Button
+                        type="text"
+                        icon={<DeleteOutlined />}
+                        aria-label="Excluir (bloqueado)"
+                        disabled
+                    />
+                </Tooltip>
+            </Space>
+        );
 
     return (
         <Space size="middle">

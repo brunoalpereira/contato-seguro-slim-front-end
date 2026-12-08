@@ -4,6 +4,7 @@ import { type GetProp, type MenuProps, Spin } from 'antd';
 
 import { AuditOutlined, BuildOutlined, HomeOutlined, TeamOutlined } from '@ant-design/icons';
 import { Layout } from '@domain/@shared/Layout';
+import { InvolvementIndexProvider } from '@domain/involvement/InvolvementIndex.context';
 
 type Item = NonNullable<MenuProps['items']>[number];
 
@@ -55,9 +56,11 @@ export function MainLayout() {
     );
 
     return (
-        <Layout.Root
-            sider={sider}
-            content={() => <Layout.Content />}
-        />
+        <InvolvementIndexProvider>
+            <Layout.Root
+                sider={sider}
+                content={() => <Layout.Content />}
+            />
+        </InvolvementIndexProvider>
     );
 }

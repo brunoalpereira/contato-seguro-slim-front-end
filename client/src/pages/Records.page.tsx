@@ -6,6 +6,7 @@ import { Show } from '@domain/@shared/Show';
 import { Table } from '@domain/@shared/Table';
 import { CompaniesContextProvider } from '@domain/company/Companies.context';
 import { InvolvementsDrawer } from '@domain/involvement/components/InvolvementsDrawer';
+import { RecordAnonymityCell, RecordInvolvementsCountCell } from '@domain/involvement/components/RecordAnonymityCell';
 import { CreateRecordModal } from '@domain/record/components/CreateRecordModal';
 import { EditRecordModal } from '@domain/record/components/EditRecordModal';
 import { RecordsActionsCell } from '@domain/record/components/RecordsActionsCell';
@@ -33,6 +34,17 @@ const COLUMNS: TableColumnsType<Record.Model> = [
         title: 'Status',
         dataIndex: 'status',
         render: value => STATUS_LABELS[value as Record.Status] ?? value,
+    },
+    {
+        title: 'Identificação',
+        key: 'anonymity',
+        render: (_, record) => <RecordAnonymityCell recordId={record.id} />,
+    },
+    {
+        title: 'Envolvidos',
+        key: 'involvements',
+        align: 'center',
+        render: (_, record) => <RecordInvolvementsCountCell recordId={record.id} />,
     },
     {
         render: (_, record) => <RecordsActionsCell record={record} />,

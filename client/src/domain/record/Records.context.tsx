@@ -14,6 +14,7 @@ import { App } from 'antd';
 
 import { handleServiceError, hasServiceError } from '@domain/@shared/service.helper';
 import { UnknownContextError } from '@domain/@shared/unknown-context-error';
+import { useInvolvementIndex } from '@domain/involvement/InvolvementIndex.context';
 
 import { listRecords } from './api/list-records.service';
 import type { Record } from './record.type';
@@ -50,6 +51,8 @@ export function RecordsContextProvider({ children }: Props) {
 
     const app = App.useApp();
 
+    const { refresh: refreshInvolvementIndex } = useInvolvementIndex();
+
     const fetchRecords = useCallback(async () => {
         setIsLoading(true);
 
@@ -66,6 +69,12 @@ export function RecordsContextProvider({ children }: Props) {
     useEffect(() => {
         fetchRecords();
     }, [fetchRecords]);
+
+    /** Após criar, editar ou excluir um relato, o índice de envolvimentos também é recarregado. */
+    const reloadRecords = useCallback(async () => {
+        await fetchRecords();
+        refreshInvolvementIndex();
+    }, [fetchRecords, refreshInvolvementIndex]);
 
     const record = useMemo(() => {
         if (!recordId) return null;
@@ -93,7 +102,7 @@ export function RecordsContextProvider({ children }: Props) {
         setIsCreateModalVisible,
         isEditModalVisible,
         setIsEditModalVisible,
-        fetchRecords,
+        fetchRecords: reloadRecords,
         involvementsRecord,
         setInvolvementsRecordId,
     };

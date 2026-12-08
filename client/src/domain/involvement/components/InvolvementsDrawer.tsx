@@ -3,6 +3,7 @@ import { Alert, Drawer, Empty, Flex, List, Skeleton, Typography } from 'antd';
 import { formatCpf } from '@domain/person/cpf';
 import type { Record } from '@domain/record/record.type';
 
+import { useInvolvementIndex } from '../InvolvementIndex.context';
 import { useRecordInvolvements } from '../useRecordInvolvements';
 import { AnonymityTag } from './AnonymityTag';
 import { InvolvementForm } from './InvolvementForm';
@@ -16,6 +17,14 @@ type Props = {
 
 export function InvolvementsDrawer({ record, onClose }: Props) {
     const { data, isLoading, refresh } = useRecordInvolvements(record.id);
+
+    const { refresh: refreshInvolvementIndex } = useInvolvementIndex();
+
+    /** Atualiza o Drawer e o índice (coluna de anonimato, bloqueio de exclusão de pessoas). */
+    const onChange = () => {
+        refresh();
+        refreshInvolvementIndex();
+    };
 
     const involvements = data?.involvements ?? [];
 
@@ -66,7 +75,7 @@ export function InvolvementsDrawer({ record, onClose }: Props) {
                                     <RemoveInvolvementButton
                                         key="remove"
                                         involvement={involvement}
-                                        onRemoved={refresh}
+                                        onRemoved={onChange}
                                     />,
                                 ]}
                             >
@@ -93,7 +102,7 @@ export function InvolvementsDrawer({ record, onClose }: Props) {
                 <InvolvementForm
                     recordId={record.id}
                     linkedPersonIds={involvements.map(i => i.person_id)}
-                    onCreated={refresh}
+                    onCreated={onChange}
                 />
             </Flex>
         </Drawer>
