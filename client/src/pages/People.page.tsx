@@ -6,6 +6,8 @@ import { Show } from '@domain/@shared/Show';
 import { Table } from '@domain/@shared/Table';
 import { formatBirthDate } from '@domain/person/birth-date';
 import { CreatePersonModal } from '@domain/person/components/CreatePersonModal';
+import { EditPersonModal } from '@domain/person/components/EditPersonModal';
+import { PeopleActionsCell } from '@domain/person/components/PeopleActionsCell';
 import { formatCpf } from '@domain/person/cpf';
 import { filterPeople } from '@domain/person/filter-people';
 import { PeopleContextProvider } from '@domain/person/People.context';
@@ -36,6 +38,9 @@ const COLUMNS: TableColumnsType<Person.Model> = [
         dataIndex: 'birth_date',
         render: value => formatBirthDate(value),
     },
+    {
+        render: (_, person) => <PeopleActionsCell person={person} />,
+    },
 ];
 
 export function People() {
@@ -43,7 +48,13 @@ export function People() {
 
     return (
         <PeopleContextProvider>
-            {({ isLoading, people, isCreateModalVisible, setIsCreateModalVisible }) => (
+            {({
+                isLoading,
+                people,
+                isCreateModalVisible,
+                setIsCreateModalVisible,
+                isEditModalVisible,
+            }) => (
                 <Fragment>
                     <main>
                         <Row justify="space-between" align="middle">
@@ -76,6 +87,10 @@ export function People() {
 
                     <Show when={isCreateModalVisible}>
                         <CreatePersonModal />
+                    </Show>
+
+                    <Show when={isEditModalVisible}>
+                        <EditPersonModal />
                     </Show>
                 </Fragment>
             )}
