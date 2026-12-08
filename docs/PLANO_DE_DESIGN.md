@@ -15,7 +15,7 @@ O back-end já implementa as regras (ver [API.md](../API.md)). O trabalho é tor
 
 ### 2.1 Épico 1: Pessoas
 
-**Nova tela `/pessoas`**, com item "Pessoas" no menu lateral.
+**Nova tela `/people`** (seguindo o padrão em inglês de `/companies` e `/records`), com item "Pessoas" no menu lateral.
 
 - Tabela com Nome, CPF (mascarado como `123.456.789-01`), E-mail, Data de nascimento (`DD/MM/AAAA`) e ações (editar/excluir).
 - Busca por nome, CPF ou e-mail, feita no front.

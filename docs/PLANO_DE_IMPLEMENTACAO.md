@@ -1,0 +1,159 @@
+# Plano de implementação
+
+Este plano detalha **como e em que ordem** será executado o [plano de design](./PLANO_DE_DESIGN.md).
+
+Cada etapa termina com uma verificação e um commit. A ordem segue a dependência entre os épicos: Envolvimento depende de Pessoa, e os extras dependem dos dois.
+
+**Regra que vale para todas as etapas:** nenhum arquivo em `server/` é alterado. Para conferir:
+
+```bash
+git diff --stat 911a7ec -- server/   # deve sair vazio
+```
+
+**Verificação padrão ao fim de cada etapa** (dentro de `client/`):
+
+```bash
+pnpm lint && pnpm lint:tsc && pnpm test
+```
+
+---
+
+## Etapa 0: Preparação ✅
+
+- [x] Subir o ambiente (`docker compose up -d`), instalar as dependências, rodar migrations e seeds.
+- [x] Confirmar que a API responde em `/people` e `/records/{id}/involvements`.
+- [x] `git init` com um commit do projeto original (`911a7ec`), que serve de referência para o diff.
+- [x] Plano de design.
+
+## Etapa 1: Fundação do domínio Pessoa
+
+**Arquivos**
+
+- `domain/person/person.type.ts`: `Person.Model` conforme o shape da API.
+- `domain/person/cpf.ts`: funções puras:
+  - `onlyDigits(value)`: remove a máscara.
+  - `formatCpf(value)`: formata como `000.000.000-00`.
+  - `isCpfFormatValid(value)`: verifica se tem 11 dígitos.
+- `domain/person/cpf.test.ts`: testes unitários das funções acima.
+- `domain/person/api/`: `list-people`, `find-person`, `create-person`, `update-person` e `delete-person`, no mesmo formato dos services de `record`.
+
+**Verificação:** `pnpm test` verde e chamadas aos services funcionando (pelo console ou por um teste rápido na página).
+
+**Commit:** `feat(person): tipos, services e utilitários de CPF`
+
+## Etapa 2: Tela de Pessoas (Épico 1)
+
+**Arquivos**
+
+- `domain/person/People.context.tsx`: lista, loading, pessoa selecionada e visibilidade dos modais. Copia o padrão de `Records.context.tsx`.
+- `domain/person/components/PersonFields.tsx`:
+  - Nome e e-mail com `rules` do Ant Design.
+  - CPF com máscara aplicada no `onChange` (`normalize` do `Form.Item`).
+  - `DatePicker` com `format="DD/MM/YYYY"` e datas futuras desabilitadas.
+- `CreatePersonModal.tsx` e `EditPersonModal.tsx`:
+  - Antes de enviar: CPF só com dígitos e data como `dayjs(...).format('YYYY-MM-DD')`.
+  - Na edição: `initialValues` com o CPF formatado e a data como `dayjs(birth_date, 'YYYY-MM-DD')`.
+  - Em caso de `409`: `form.setFields([{ name: 'cpf', errors: ['Este CPF já está cadastrado.'] }])`.
+- `PeopleActionsCell.tsx`: editar e excluir. O Popconfirm avisa que a pessoa pode estar vinculada a relatos.
+- `pages/People.page.tsx`: tabela com CPF formatado, data em `DD/MM/YYYY` e campo de busca (nome, CPF ou e-mail).
+- `router.tsx` e `MainLayout.tsx`: rota `/people` e item "Pessoas" no menu (ícone `TeamOutlined`).
+
+**Verificação manual**
+
+- Cadastrar uma pessoa e vê-la na lista.
+- Tentar um CPF duplicado: o erro aparece no campo.
+- Deixar campos vazios ou com formato inválido: o formulário bloqueia o envio.
+- Editar uma pessoa sem alterar o CPF: salva sem acusar duplicidade.
+- Excluir uma pessoa.
+
+**Commit:** `feat(person): tela de cadastro e consulta de pessoas`
+
+## Etapa 3: Fundação do domínio Envolvimento
+
+**Arquivos**
+
+- `domain/involvement/involvement.type.ts`:
+  - `Involvement.Type`: `whistleblower`, `witness`, `victim`, `denounced`.
+  - `Involvement.Model` com `person: Person.Model | null`, porque a pessoa pode ter sido excluída (risco 2 do plano de design).
+  - `TYPE_LABELS` e `TYPE_COLORS`, que são a única fonte de label e cor por tipo.
+- `domain/involvement/api/`: `list-involvements` (retorna `{ involvements, is_anonymous }`), `create-involvement` e `delete-involvement`.
+- `domain/involvement/components/InvolvementTypeTag.tsx` e `AnonymityTag.tsx`.
+
+**Commit:** `feat(involvement): tipos, services e tags`
+
+## Etapa 4: Envolvidos no relato (Épico 2)
+
+**Arquivos**
+
+- `domain/involvement/components/InvolvementsDrawer.tsx`:
+  - Recebe o relato e carrega `GET /records/{id}/involvements`.
+  - Cabeçalho com o título do relato e a `AnonymityTag`. Quando o relato é anônimo, mostra um `Alert` explicando por quê.
+  - Lista dos envolvidos: nome, CPF, e-mail e tag do tipo, com fallback "Pessoa removida" quando `person` vier `null`.
+  - Remover o vínculo com Popconfirm.
+- `domain/involvement/components/InvolvementForm.tsx`:
+  - `Select` de pessoa com busca por nome ou CPF. Usa `listPeople` e desabilita quem já está vinculado.
+  - `Select` de tipo.
+  - Erros traduzidos: `409` vira "Esta pessoa já está vinculada a este relato." e `404` vira "Relato ou pessoa não encontrados."
+- `domain/record/components/RecordsActionsCell.tsx`: novo botão "Envolvidos" (ícone `TeamOutlined`).
+- `domain/record/Records.context.tsx`: estado do relato aberto no Drawer.
+
+**Verificação manual**
+
+- Vincular uma pessoa como testemunha: o relato continua **anônimo**.
+- Vincular um relatante: o relato vira **identificado**.
+- Tentar vincular a mesma pessoa de novo: ela aparece desabilitada no Select. Se a chamada for forçada pela API, a resposta `409` é tratada.
+- Remover o relatante: o relato volta a ser anônimo.
+
+**Commit:** `feat(involvement): vincular e consultar envolvidos de um relato`
+
+## Etapa 5: Anonimato na listagem de relatos
+
+- No `Records.context.tsx`, depois de `listRecords`, chamar `listInvolvements` para cada relato com `Promise.all` e guardar um mapa `recordId → { isAnonymous, count }`.
+- O carregamento desse mapa é separado do carregamento da tabela, para não atrasar a listagem.
+- Nova coluna "Identificação" com `AnonymityTag` (mostra um `Spin` pequeno enquanto carrega). Opcionalmente, uma coluna com a quantidade de envolvidos.
+- Ao fechar o Drawer depois de alterar algum vínculo, atualizar o mapa só daquele relato.
+
+**Commit:** `feat(record): indicador de anonimato na listagem de relatos`
+
+## Etapa 6: Tratamento de erros e mensagens
+
+- `domain/@shared/error-messages.ts`: mapeia as descrições conhecidas da API (inglês) para PT-BR e devolve a mensagem original quando não houver tradução. É usado como `makeMessage` em `handleServiceError`.
+- Mensagem amigável para `500`, cobrindo o risco 3 do plano de design (recadastrar o CPF de uma pessoa excluída ou revincular alguém removido do relato).
+- Teste unitário do mapeamento.
+
+**Commit:** `feat(shared): mensagens de erro em português`
+
+## Etapa 7: Extras (conforme o tempo)
+
+Na ordem de prioridade do plano de design. Cada item tem seu próprio commit.
+
+1. **Dashboard:** `Statistic` com o total de pessoas, total de relatos e % de anônimos, mais um gráfico de envolvimentos por tipo (barras simples com componentes do Ant Design, sem nova dependência). Reaproveita os dados da Etapa 5.
+2. **Filtro Anônimo/Identificado** na coluna da tabela de relatos (`filters` do Ant Design).
+3. **Relatos de uma pessoa:** na tela de Pessoas, um Drawer com os relatos e o papel da pessoa em cada um. Os dados vêm do mesmo mapa de envolvimentos.
+
+## Etapa 8: Testes manuais e evidências
+
+- `docs/TESTES_MANUAIS.md`: um cenário por item da seção 7 do plano de design, no formato pedido pelo README: o que foi testado, passos, resultado esperado e resultado obtido.
+- Prints em `docs/evidencias/`, pelo menos um por épico.
+- Confirmar e documentar o comportamento real dos riscos 2 e 3.
+- Depois de testar, restaurar os dados de exemplo:
+
+```bash
+docker compose exec api composer run phinx:seed
+```
+
+**Commit:** `docs: testes manuais e evidências`
+
+## Etapa 9: Entrega
+
+- [ ] `pnpm lint && pnpm lint:tsc && pnpm test && pnpm build` sem erros.
+- [ ] `git diff --stat 911a7ec -- server/` vazio.
+- [ ] Revisar se os planos refletem o que foi de fato implementado e registrar os desvios no fim deste arquivo.
+- [ ] Push para o GitHub e conferir se o link abre para quem não está logado.
+- [ ] Preencher o formulário: link do repositório, caminhos dos planos e workflow de IA.
+
+---
+
+## Desvios do plano
+
+_Preenchido ao final, caso algo tenha mudado durante a implementação._
