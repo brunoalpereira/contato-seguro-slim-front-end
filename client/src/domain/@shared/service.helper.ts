@@ -1,5 +1,6 @@
 import type { useAppProps } from 'antd/es/app/context';
 
+import { translateClientError, translateServerError } from '@domain/@shared/error-messages';
 import type { Service } from '@domain/@shared/service.type';
 
 export type MakeMessage = (response: Service.ServerException) => string | null;
@@ -19,10 +20,10 @@ export function handleServiceError({ notification }: useAppProps, response: Serv
     console.log('%cA service error has been detected!', 'background-color: #871f1f; color: white');
 
     if (response instanceof Error)
-        return notification.error({ message: 'Algo deu errado!', description: response.message });
+        return notification.error({ message: 'Algo deu errado!', description: translateClientError(response) });
 
-    if (makeMessage !== undefined)
-        return notification.error({ message: 'Algo deu errado!', description: makeMessage(response) ?? response.error.description });
+    /** `makeMessage` tem prioridade (mensagem de contexto); senão, a tradução padrão das mensagens da API. */
+    const description = makeMessage?.(response) ?? translateServerError(response);
 
-    notification.error({ message: 'Algo deu errado!', description: response.error.description });
+    notification.error({ message: 'Algo deu errado!', description });
 }

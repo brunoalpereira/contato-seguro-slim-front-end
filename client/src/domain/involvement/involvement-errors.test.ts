@@ -14,14 +14,6 @@ describe('getInvolvementErrorMessage', () => {
             .toBe(INVOLVEMENT_MESSAGES.alreadyInvolved);
     });
 
-    it.each([
-        ['Record not found', INVOLVEMENT_MESSAGES.recordNotFound],
-        ['Person not found', INVOLVEMENT_MESSAGES.personNotFound],
-        ['Involvement not found', INVOLVEMENT_MESSAGES.involvementNotFound],
-    ])('maps 404 "%s"', (description, expected) => {
-        expect(getInvolvementErrorMessage(serverError(404, description))).toBe(expected);
-    });
-
     it('maps the 500 duplicate entry of a removed involvement', () => {
         const description = 'SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry \'3-6\' for key \'involvements.record_id\' (...)';
 
@@ -29,14 +21,8 @@ describe('getInvolvementErrorMessage', () => {
             .toBe(INVOLVEMENT_MESSAGES.previouslyRemoved);
     });
 
-    it('never exposes other SQL errors', () => {
-        const message = getInvolvementErrorMessage(serverError(500, 'SQLSTATE[HY000]: General error'));
-
-        expect(message).toBe(INVOLVEMENT_MESSAGES.unexpected);
-        expect(message).not.toContain('SQLSTATE');
-    });
-
-    it('returns null for errors it does not know (falls back to the API description)', () => {
-        expect(getInvolvementErrorMessage(serverError(422, 'Type is required'))).toBeNull();
+    it('leaves other errors to the default translation', () => {
+        expect(getInvolvementErrorMessage(serverError(404, 'Record not found'))).toBeNull();
+        expect(getInvolvementErrorMessage(serverError(500, 'SQLSTATE[HY000]: General error'))).toBeNull();
     });
 });

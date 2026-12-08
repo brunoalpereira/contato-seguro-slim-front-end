@@ -2,6 +2,7 @@ import type { useAppProps } from 'antd/es/app/context';
 
 import { describe, expect, it, vi } from 'vitest';
 
+import { CONNECTION_ERROR, UNEXPECTED_SERVER_ERROR } from './error-messages';
 import { handleServiceError, hasServiceError } from './service.helper';
 import type { Service } from './service.type';
 
@@ -58,18 +59,44 @@ describe('handleServiceError', () => {
         });
     });
 
-    it('calls notification.error with ServerException description by default', () => {
+    it('calls notification.error with the translated ServerException description by default', () => {
         const app = makeApp();
         const response: Service.ServerException = {
-            statusCode: 500,
-            error: { type: 'INTERNAL_ERROR', description: 'Internal server error' },
+            statusCode: 409,
+            error: { type: 'CONFLICT', description: 'CPF already registered' },
         };
 
         handleServiceError(app, response);
 
         expect(app.notification.error).toHaveBeenCalledWith({
             message: 'Algo deu errado!',
-            description: 'Internal server error',
+            description: 'Este CPF já está cadastrado.',
+        });
+    });
+
+    it('calls notification.error with a generic message for 5xx, never exposing SQL', () => {
+        const app = makeApp();
+        const response: Service.ServerException = {
+            statusCode: 500,
+            error: { type: 'SERVER_ERROR', description: 'SQLSTATE[23000]: Duplicate entry \'1\' for key \'people.cpf\'' },
+        };
+
+        handleServiceError(app, response);
+
+        expect(app.notification.error).toHaveBeenCalledWith({
+            message: 'Algo deu errado!',
+            description: UNEXPECTED_SERVER_ERROR,
+        });
+    });
+
+    it('calls notification.error with a connection message on network failure', () => {
+        const app = makeApp();
+
+        handleServiceError(app, new TypeError('Failed to fetch'));
+
+        expect(app.notification.error).toHaveBeenCalledWith({
+            message: 'Algo deu errado!',
+            description: CONNECTION_ERROR,
         });
     });
 
