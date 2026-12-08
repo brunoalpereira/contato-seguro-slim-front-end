@@ -1,3 +1,5 @@
+import type { useAppProps } from 'antd/es/app/context';
+
 import { describe, expect, it, vi } from 'vitest';
 
 import { handleServiceError, hasServiceError } from './service.helper';
@@ -30,11 +32,19 @@ describe('hasServiceError', () => {
 });
 
 describe('handleServiceError', () => {
-    const makeApp = () => ({
-        notification: { error: vi.fn() },
-        message: { error: vi.fn() },
-        modal: { error: vi.fn() },
-    });
+    /**
+     * Mock parcial do `App.useApp()` do Ant Design: só `error` é usado pelo helper.
+     * A interseção com `useAppProps` satisfaz o `tsc -b` do build sem perder o tipo `Mock` usado nos `expect`.
+     */
+    const makeApp = () => {
+        const mocks = {
+            notification: { error: vi.fn() },
+            message: { error: vi.fn() },
+            modal: { error: vi.fn() },
+        };
+
+        return mocks as unknown as typeof mocks & useAppProps;
+    };
 
     it('calls notification.error with error.message when response is an Error', () => {
         const app = makeApp();
