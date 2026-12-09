@@ -166,9 +166,9 @@ docker compose exec api composer run phinx:seed
 
 ## Etapa 9: Entrega
 
-- [ ] `pnpm lint && pnpm lint:tsc && pnpm test && pnpm build` sem erros.
-- [ ] `git diff --stat 911a7ec -- server/` vazio.
-- [ ] Revisar se os planos refletem o que foi de fato implementado e registrar os desvios no fim deste arquivo.
+- [x] `pnpm lint && pnpm lint:tsc && pnpm test && pnpm build` sem erros.
+- [x] `git diff --stat 911a7ec -- server/` vazio.
+- [x] Revisar se os planos refletem o que foi de fato implementado e registrar os desvios no fim deste arquivo.
 - [ ] Push para o GitHub e conferir se o link abre para quem não está logado.
 - [ ] Preencher o formulário: link do repositório, caminhos dos planos e workflow de IA.
 
@@ -176,4 +176,33 @@ docker compose exec api composer run phinx:seed
 
 ## Desvios do plano
 
-_Preenchido ao final, caso algo tenha mudado durante a implementação._
+O que mudou em relação ao planejado e por quê. Os commits estão em `git log --oneline 911a7ec..HEAD`.
+
+### Processo
+
+- **Correção no projeto original.** O `pnpm build` (`tsc -b`) já falhava no projeto original, porque o mock de `service.helper.test.ts` tinha tipos incompatíveis. Corrigi a tipagem do mock em um commit separado (`6c7e651`), sem mudar o que o teste verifica.
+- **Verificação de tipos.** O `pnpm lint:tsc` aponta para um `tsconfig.json` com `"files": []` e, por isso, não encontra erros. A verificação de cada etapa usou também `npx tsc --noEmit -p tsconfig.app.json` e, na entrega, o `pnpm build`.
+- **Mensagens de commit.** Seguem o padrão `tipo: descrição` em português, sem escopo (ex.: `feat: adiciona edição e exclusão de pessoa`). Os textos de commit escritos nas etapas eram só indicativos.
+- **Granularidade dos commits.** A Etapa 2 virou 4 commits menores: listagem e busca, cadastro, erro de CPF no campo, e edição e exclusão. As etapas 3 e 4 seguiram o plano.
+
+### Funcionalidades
+
+- **Coluna "Relatos" em Pessoas** (não planejada): mostra em quantos relatos cada pessoa está envolvida. Ela explica, antes do clique, por que o botão excluir está desabilitado.
+- **Coluna "Envolvidos" em Relatos**: estava marcada como opcional na Etapa 5 e foi implementada.
+- **Índice de envolvimentos**: além do planejado, ele recarrega ao trocar de página e depois de criar, editar ou excluir relatos. Também ignora respostas fora de ordem, quando duas cargas se sobrepõem. Enquanto o índice carrega, o botão excluir de Pessoas fica desabilitado, para não liberar a exclusão de alguém vinculado. Em `byPerson`, cada item guarda o relato e o envolvimento completos, em vez de só `recordId`, `recordTitle` e `type`.
+- **Tradução de erros (Etapa 6) aplicada a todo o sistema.** Em vez de ser passada caso a caso como `makeMessage`, a tradução virou o padrão de `handleServiceError`. Assim, as telas que já existiam (Empresas e Relatos) também deixaram de exibir SQL. As falhas de rede viraram a mensagem "Não foi possível conectar ao servidor...". As mensagens específicas de `Duplicate entry` ficaram nos próprios domínios (`person-errors.ts` e `involvement-errors.ts`), e o erro de CPF aparece **no campo** do formulário, e não como notificação. O texto do vínculo removido ficou mais curto: "Esta pessoa já foi vinculada a este relato e o vínculo foi removido. Não é possível vinculá-la novamente."
+- **Erros 404 do vínculo**: em vez da mensagem única "Relato ou pessoa não encontrados.", cada 404 tem sua tradução ("Relato não encontrado...", "Pessoa não encontrada...", "Vínculo não encontrado...").
+- **Localização pt-BR** (não planejada): `ConfigProvider` com `locale` pt-BR e `dayjs.locale('pt-br')` em `App.tsx`, para o calendário, a paginação e os textos vazios do Ant Design.
+- **Dashboard**: além do planejado, tem um quarto indicador ("Pessoas envolvidas em relatos") e a lista de relatos anônimos com o link "Ver relatos". O gráfico usa apenas componentes do Ant Design, sem nova dependência, como planejado.
+
+### Testes
+
+- **Testes unitários além dos planejados**: `birth-date`, `person-form`, `filter-people`, `person-errors`, `involvement-errors`, `dashboard-stats` e `error-messages`. Ao todo são 10 arquivos e 65 testes.
+- **Cenários manuais extras**, além dos da seção 7 do plano de design:
+  - P8: editar usando o CPF de outra pessoa, ativa ou excluída;
+  - P9: data de nascimento no futuro;
+  - X4: o Dashboard reflete alterações nos vínculos;
+  - X5: uma pessoa em mais de um relato, com papéis diferentes.
+
+  Um cenário de API fora do ar chegou a ser escrito e foi retirado antes da execução.
+- **Dados de exemplo não restaurados.** A Etapa 8 previa rodar o seed de novo depois dos testes. Isso não foi feito, de propósito: os prints e o texto de `TESTES_MANUAIS.md` descrevem o estado atual do banco, e o seed tentaria inserir de novo CPFs que já existem.
